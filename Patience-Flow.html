@@ -178,6 +178,10 @@ tbody tr:hover td{background:var(--s2)}
 .sbox{background:var(--s2);border-radius:var(--r);padding:9px 10px}
 .sbox-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
 .sbox-v{font-size:15px;font-weight:600}
+.cap-summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.cap-box{background:var(--s2);border-radius:var(--r);padding:9px 10px;text-align:center}
+.cap-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.cap-v{font-size:15px;font-weight:700}
 .prog-lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px}
 .prog-bar{height:8px;background:var(--s2);border-radius:4px;overflow:hidden}
 .prog-fill{height:100%;border-radius:4px;transition:width .4s}
@@ -558,19 +562,22 @@ tbody tr:hover td{background:var(--s2)}
         <div style="display:flex;gap:8px;margin-top:5px">
           <button type="button" id="typeEval" class="type-btn active" onclick="setAccType('eval')"><i class="ti ti-target"></i> Evaluation</button>
           <button type="button" id="typeFunded" class="type-btn" onclick="setAccType('funded')">✓ Already Funded</button>
+          <button type="button" id="typeLive" class="type-btn" onclick="setAccType('live')"><i class="ti ti-star-filled"></i> Live Account</button>
         </div>
       </div>
       <!-- General -->
       <div class="full"><label>Account Name</label><input type="text" id="af_name" placeholder="e.g. AF 50k #1"></div>
       <div class="full"><label>Account Number</label><input type="text" id="af_number" placeholder="e.g. 123456"></div>
-      <div><label>Account Size (USD)</label><select id="af_size">
+      <div class="af-sized"><label>Account Size (USD)</label><select id="af_size">
         <option value="10000">$10,000</option><option value="25000">$25,000</option>
         <option value="50000" selected>$50,000</option><option value="100000">$100,000</option>
         <option value="150000">$150,000</option><option value="200000">$200,000</option>
       </select></div>
       <div><label>Start Date</label><input type="date" id="af_start"></div>
       <div><label>Daily Loss Limit — DLL (USD)</label><input type="number" id="af_dll" placeholder="Optional — e.g. 1000" step="0.01"></div>
-      <div><label>Payouts → Live Program</label><select id="af_liveGoal">
+      <div class="fsection af-live-only full" style="display:none"><i class="ti ti-star-filled"></i> Live Account</div>
+      <div class="af-live-only full" style="display:none;font-size:11px;color:var(--ltx);background:var(--lbg);border:.5px solid var(--purple);border-radius:8px;padding:8px 10px"><i class="ti ti-info-circle"></i> This is your own live broker account. It starts at <strong>$0</strong>. You log your <strong>deposits</strong> (capital in) and <strong>withdrawals</strong> (cash out) — plus your daily profit/loss — directly inside the account after creating it.</div>
+      <div class="af-funded-only"><label>Payouts → Live Program</label><select id="af_liveGoal">
         <option value="0" selected>Off</option><option value="3">3 payouts</option><option value="4">4 payouts</option>
         <option value="5">5 payouts</option><option value="6">6 payouts</option><option value="8">8 payouts</option><option value="10">10 payouts</option>
       </select></div>
@@ -583,19 +590,19 @@ tbody tr:hover td{background:var(--s2)}
       </select></div>
       <div class="af-eval-only"><label>Consistency % — Eval</label><input type="number" id="af_evalConPct" placeholder="e.g. 30" min="0.1" max="100" step="0.1"></div>
       <!-- Funded fields (always shown, label changes) -->
-      <div class="fsection" id="af_fundedLabel"><i class="ti ti-circle-check"></i> Funded Stage (pre-configure)</div>
-      <div><label>Loss Limit — Funded / Trailing (USD)</label><input type="number" id="af_loss" placeholder="e.g. 3000" step="0.01"></div>
-      <div><label>Required Win Days</label><select id="af_windays">
+      <div class="fsection af-funded-only" id="af_fundedLabel"><i class="ti ti-circle-check"></i> Funded Stage (pre-configure)</div>
+      <div class="af-funded-only"><label>Loss Limit — Funded / Trailing (USD)</label><input type="number" id="af_loss" placeholder="e.g. 3000" step="0.01"></div>
+      <div class="af-funded-only"><label>Required Win Days</label><select id="af_windays">
         <option value="0">None</option><option value="1">1 day</option><option value="2">2 days</option>
         <option value="3">3 days</option><option value="4">4 days</option><option value="5" selected>5 days</option>
         <option value="6">6 days</option><option value="7">7 days</option><option value="8">8 days</option><option value="10">10 days</option>
       </select></div>
-      <div><label>Consistency Rule — Funded</label><select id="af_fundedCon">
+      <div class="af-funded-only"><label>Consistency Rule — Funded</label><select id="af_fundedCon">
         <option value="0">None</option><option value="1">Yes — apply rule</option>
       </select></div>
-      <div><label>Consistency % — Funded</label><input type="number" id="af_conPct" placeholder="e.g. 50.5" min="0.1" max="100" step="0.1"></div>
-      <div><label>Payout Buffer — min. balance (USD)</label><input type="number" id="af_buffer" placeholder="Optional — e.g. 52600" step="0.01"></div>
-      <div><label>Profit Split — your share (%)</label><input type="number" id="af_split" placeholder="e.g. 90 — empty = 100" min="1" max="100" step="0.1"></div>
+      <div class="af-funded-only"><label>Consistency % — Funded</label><input type="number" id="af_conPct" placeholder="e.g. 50.5" min="0.1" max="100" step="0.1"></div>
+      <div class="af-funded-only"><label>Payout Buffer — min. balance (USD)</label><input type="number" id="af_buffer" placeholder="Optional — e.g. 52600" step="0.01"></div>
+      <div class="af-funded-only"><label>Profit Split — your share (%)</label><input type="number" id="af_split" placeholder="e.g. 90 — empty = 100" min="1" max="100" step="0.1"></div>
     </div>
     <div class="factions"><button class="savebtn" onclick="saveAccount()">Save</button><button class="cancelbtn" onclick="toggleAccForm()">Cancel</button></div>
   </div>
@@ -872,6 +879,8 @@ function migrateData(){
     if(acc.liveReceivedDate===undefined)acc.liveReceivedDate=null;
     if(acc.payoutBuffer===undefined)acc.payoutBuffer=0;
     if(acc.profitSplit===undefined)acc.profitSplit=100;
+    if(!acc.deposits)acc.deposits=[];
+    if(!acc.withdrawals)acc.withdrawals=[];
   });
   try{const g=localStorage.getItem('af_accgroups');if(g)accGroups=JSON.parse(g);}catch(e){}
   try{const aa=localStorage.getItem('af_archaccs');if(aa)archivedAccounts=JSON.parse(aa);}catch(e){}
@@ -1049,7 +1058,7 @@ async function restoreAutoBackup(json){
 }
 
 /* ── BALANCE & STATS ── */
-function getBalance(acc){const p=(acc.dailyEntries||[]).reduce((s,e)=>s+e.pnl,0);const py=(acc.payouts||[]).reduce((s,x)=>s+x.amount,0);return(acc.size||0)+p-py;}
+function getBalance(acc){const p=(acc.dailyEntries||[]).reduce((s,e)=>s+e.pnl,0);const py=(acc.payouts||[]).reduce((s,x)=>s+x.amount,0);const dep=(acc.deposits||[]).reduce((s,x)=>s+x.amount,0);const wdr=(acc.withdrawals||[]).reduce((s,x)=>s+x.amount,0);return(acc.size||0)+dep+p-py-wdr;}
 function getPeriodStats(acc){
   const lastDate=(acc.status==='funded'||acc.status==='live')?acc.lastPayoutDate:null;
   let rel;
@@ -1095,16 +1104,19 @@ function buildChartData(acc){
   const lossLimit=isFunded?(acc.lossLimit||0):(acc.evalLossLimit!==undefined?acc.evalLossLimit:acc.lossLimit||0);
   const entryMap={};(acc.dailyEntries||[]).forEach(e=>{entryMap[e.date]=(entryMap[e.date]||0)+e.pnl;});
   const payoutMap={};(acc.payouts||[]).forEach(p=>{payoutMap[p.date]=(payoutMap[p.date]||0)+p.amount;});
-  const eventDates=[...new Set([...Object.keys(entryMap),...Object.keys(payoutMap)])].sort();
+  const depMap={};(acc.deposits||[]).forEach(d=>{depMap[d.date]=(depMap[d.date]||0)+d.amount;});
+  const wdrMap={};(acc.withdrawals||[]).forEach(w=>{wdrMap[w.date]=(wdrMap[w.date]||0)+w.amount;});
+  const eventDates=[...new Set([...Object.keys(entryMap),...Object.keys(payoutMap),...Object.keys(depMap),...Object.keys(wdrMap)])].sort();
   const labels=['START'],balData=[size],payoutPts=[null];
   let floor=lossLimit>0?size-lossLimit:null;const floorData=lossLimit>0?[floor]:null;
   const dll=Number(acc.dll)||0;const dllData=dll>0?[size-dll]:null;
   let bal=size,peak=size;
   eventDates.forEach(date=>{
+    const dep=depMap[date]||0;bal+=dep;
     const prevClose=bal;
     const pnl=entryMap[date]||0,payout=payoutMap[date]||0;bal+=pnl;
     if(lossLimit>0){peak=Math.max(peak,bal);if(isFunded){const pot=Math.min(peak-lossLimit,size);floor=Math.max(floor,pot);}else{const pot=peak-lossLimit;floor=Math.max(floor,pot);}}
-    bal-=payout;labels.push(date);balData.push(bal);if(floorData!==null)floorData.push(floor);if(dllData!==null)dllData.push(prevClose-dll);
+    bal-=payout;bal-=(wdrMap[date]||0);labels.push(date);balData.push(bal);if(floorData!==null)floorData.push(floor);if(dllData!==null)dllData.push(prevClose-dll);
     payoutPts.push(payout>0?payout:null);
   });
   if(labels.length<2){labels.push(todayStr());balData.push(bal);if(floorData!==null)floorData.push(floor);if(dllData!==null)dllData.push(bal-dll);payoutPts.push(null);}
@@ -1208,7 +1220,16 @@ function renderDetail(){
     document.getElementById('detailPassSection').innerHTML='';
     if(wd>0){const dots=Array.from({length:wd},(_,i)=>'<div class="pd-dot '+(i<profitDays?'ok':'empty-dot')+'">'+(i<profitDays?'✓':'')+'</div>').join('');document.getElementById('detailDots').innerHTML='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">'+wd+' profitable days required</div><div class="pd-dots">'+dots+'</div>';}
     else document.getElementById('detailDots').innerHTML='<div style="font-size:11px;color:var(--muted)">No day requirement</div>';
-    if(!isPending){
+    if(isLive){
+      // LIVE ACCOUNT — own broker account: log capital deposits & withdrawals instead of prop payouts
+      const totDep=(acc.deposits||[]).reduce((s,x)=>s+x.amount,0);
+      const totWdr=(acc.withdrawals||[]).reduce((s,x)=>s+x.amount,0);
+      document.getElementById('detailPayoutSection').innerHTML='<div class="cap-summary"><div class="cap-box"><div class="cap-l"><i class="ti ti-arrow-down-circle"></i> Deposited</div><div class="cap-v" style="color:var(--green)">'+fmt(totDep)+'</div></div><div class="cap-box"><div class="cap-l"><i class="ti ti-arrow-up-circle"></i> Withdrawn</div><div class="cap-v" style="color:var(--red)">'+fmt(totWdr)+'</div></div><div class="cap-box"><div class="cap-l"><i class="ti ti-wallet"></i> Net Invested</div><div class="cap-v">'+fmt(totDep-totWdr)+'</div></div></div>'
+        +'<div class="acc-footer" style="flex-wrap:wrap;gap:8px"><span style="font-size:11px;color:var(--muted)">Trading P&L since start: <strong style="color:'+(netPnL>=0?'var(--green)':'var(--red)')+'">'+fmtS(netPnL)+'</strong></span><div style="display:flex;gap:8px"><button class="payoutbtn" style="border-color:var(--green);color:var(--green)" onclick="toggleDepositForm()"><i class="ti ti-arrow-down-circle"></i> Add Deposit</button><button class="payoutbtn" style="border-color:var(--red);color:var(--red)" onclick="toggleWithdrawForm()"><i class="ti ti-arrow-up-circle"></i> Add Withdrawal</button></div></div>';
+      document.getElementById('detailPayoutForm').innerHTML='<div class="payout-form" id="dDepositForm" style="display:none"><div class="payout-form-title"><i class="ti ti-arrow-down-circle"></i> Add Deposit (capital in)</div><label>Amount (USD)</label><input type="number" id="dDepAmt" placeholder="e.g. 5000" step="0.01"><label>Date</label><input type="date" id="dDepDate" value="'+todayStr()+'"><label>Note <span style="color:var(--muted);font-weight:400">(optional)</span></label><input type="text" id="dDepNote" placeholder="e.g. initial funding"><div class="payout-form-actions"><button class="payout-confirm-btn" style="background:var(--green)" onclick="addDeposit()"><i class="ti ti-check"></i> Add Deposit</button><button class="payout-cancel-btn" onclick="toggleDepositForm()">Cancel</button></div></div>'
+        +'<div class="payout-form" id="dWithdrawForm" style="display:none"><div class="payout-form-title"><i class="ti ti-arrow-up-circle"></i> Add Withdrawal (cash out)</div><label>Amount (USD)</label><input type="number" id="dWdrAmt" placeholder="e.g. 1000" step="0.01"><label>Date</label><input type="date" id="dWdrDate" value="'+todayStr()+'"><label>Note <span style="color:var(--muted);font-weight:400">(optional)</span></label><input type="text" id="dWdrNote" placeholder="e.g. profit taken"><div class="payout-form-actions"><button class="payout-confirm-btn" onclick="addWithdrawal()"><i class="ti ti-check"></i> Add Withdrawal</button><button class="payout-cancel-btn" onclick="toggleWithdrawForm()">Cancel</button></div></div>';
+      document.getElementById('detailApproveSection').innerHTML='';
+    }else if(!isPending){
       document.getElementById('detailPayoutSection').innerHTML='<div class="acc-footer"><span style="font-size:11px;color:var(--muted)">Last payout: '+fmtDate(acc.lastPayoutDate)+'</span><button class="payoutbtn" '+(canPayout?'':'disabled')+' onclick="toggleDetailPayoutForm()">'+(canPayout?'<i class="ti ti-cash"></i> Request Payout':(wd>0&&profitDays<wd)?'<i class="ti ti-hourglass"></i> '+(wd-profitDays)+' days needed':!bufferOk?'<i class="ti ti-trending-down"></i> '+fmt(acc.payoutBuffer-bal)+' below buffer':!conOk?'<i class="ti ti-alert-triangle"></i> Consistency not met':'<i class="ti ti-hourglass"></i> Pending')+'</button></div>';
       document.getElementById('detailPayoutForm').innerHTML='<div class="payout-form" id="dPayoutForm"><div class="payout-form-title"><i class="ti ti-cash"></i> Request Payout</div><div class="payout-form-info">Net P&L since last payout: <strong>'+fmtS(netPnL)+'</strong><br>Balance: <strong>'+fmt(bal)+'</strong><br><span style="opacity:.8">Trading pauses until firm approves.</span></div><label>Payout Amount (USD)</label><input type="number" id="dPayoutAmt" placeholder="Enter amount" step="0.01" value="'+Math.max(0,netPnL).toFixed(2)+'" oninput="updSplitNote()"><div id="dSplitNote" style="font-size:11px;color:var(--amber);font-weight:600;margin:4px 0 8px"></div><label>Payout Date</label><input type="date" id="dPayoutDate" value="'+todayStr()+'"><div class="payout-form-actions"><button class="payout-confirm-btn" onclick="confirmDetailPayout()">✓ Request</button><button class="payout-cancel-btn" onclick="toggleDetailPayoutForm()">Cancel</button></div></div>';
       updSplitNote();
@@ -1253,9 +1274,17 @@ function renderDetail(){
 function renderDetailDayList(acc){
   const de=(acc.dailyEntries||[]).map(e=>({...e,_t:'day'}));
   const py=(acc.payouts||[]).map(p=>({...p,_t:'payout'}));
-  const all=[...de,...py].sort((a,b)=>b.date.localeCompare(a.date));
-  document.getElementById('detailDayList').innerHTML=all.length?'<div class="day-list">'+all.map(item=>item._t==='payout'
+  const dep=(acc.deposits||[]).map(x=>({...x,_t:'dep'}));
+  const wdr=(acc.withdrawals||[]).map(x=>({...x,_t:'wdr'}));
+  const all=[...de,...py,...dep,...wdr].sort((a,b)=>b.date.localeCompare(a.date));
+  const noteTag=n=>n?'<span class="day-item-tag" style="background:var(--s2);color:var(--muted)">'+n+'</span>':'';
+  document.getElementById('detailDayList').innerHTML=all.length?'<div class="day-list">'+all.map(item=>
+    item._t==='payout'
     ?'<div class="day-item pay"><div class="day-item-left"><span class="day-item-date">'+fmtDate(item.date)+'</span><span class="day-item-tag">PAYOUT</span></div><span class="day-item-pnl">- '+fmt(item.amount)+'</span></div>'
+    :item._t==='dep'
+    ?'<div class="day-item pos"><div class="day-item-left"><span class="day-item-date">'+fmtDate(item.date)+'</span><span class="day-item-tag" style="background:var(--gbg);color:var(--gtx)">DEPOSIT</span>'+noteTag(item.note)+'</div><div style="display:flex;align-items:center;gap:6px"><span class="day-item-pnl" style="color:var(--green)">+ '+fmt(item.amount)+'</span><button class="iconbtn" onclick="removeDeposit('+item.id+')" style="font-size:12px"><i class="ti ti-x"></i></button></div></div>'
+    :item._t==='wdr'
+    ?'<div class="day-item neg"><div class="day-item-left"><span class="day-item-date">'+fmtDate(item.date)+'</span><span class="day-item-tag" style="background:var(--rbg);color:var(--rtx)">WITHDRAWAL</span>'+noteTag(item.note)+'</div><div style="display:flex;align-items:center;gap:6px"><span class="day-item-pnl" style="color:var(--red)">- '+fmt(item.amount)+'</span><button class="iconbtn" onclick="removeWithdrawal('+item.id+')" style="font-size:12px"><i class="ti ti-x"></i></button></div></div>'
     :'<div class="day-item '+(item.pnl>=0?'pos':'neg')+'" style="cursor:pointer" onclick="showCalDayDialog(\''+item.date+'\')" title="Click to edit"><div class="day-item-left"><span class="day-item-date">'+fmtDate(item.date)+'</span><span class="day-item-tag">'+(item.pnl>0?'PROFIT':'LOSS')+'</span>'+(item.symbol?'<span class="day-item-tag" style="background:var(--bbg);color:var(--btx)">'+item.symbol+'</span>':'')+'</div><div style="display:flex;align-items:center;gap:6px"><span class="day-item-pnl">'+(item.pnl>=0?'+ ':'- ')+fmt(Math.abs(item.pnl))+'</span><button class="iconbtn" onclick="event.stopPropagation();removeDetailDay('+item.id+')" style="font-size:12px"><i class="ti ti-x"></i></button></div></div>'
   ).join('')+'</div>':'<div style="text-align:center;padding:16px;font-size:12px;color:var(--muted);background:var(--s2);border-radius:var(--r)">No trading days yet</div>';
 }
@@ -1292,6 +1321,34 @@ function addDetailDay(){
   saveAll();renderDetail();showToast('Trading day saved ✓');
 }
 function removeDetailDay(dayId){const i=accounts.findIndex(a=>a.id===detailAccId);if(i<0)return;accounts[i].dailyEntries=(accounts[i].dailyEntries||[]).filter(e=>e.id!==dayId);saveAll();renderDetail();}
+
+/* ── LIVE ACCOUNT: deposits & withdrawals (own capital, not prop payouts) ── */
+function toggleDepositForm(){const d=document.getElementById('dDepositForm'),w=document.getElementById('dWithdrawForm');if(w)w.style.display='none';if(!d)return;const o=d.style.display==='block';d.style.display=o?'none':'block';if(!o)setTimeout(()=>{const a=document.getElementById('dDepAmt');if(a)a.focus();},50);}
+function toggleWithdrawForm(){const d=document.getElementById('dDepositForm'),w=document.getElementById('dWithdrawForm');if(d)d.style.display='none';if(!w)return;const o=w.style.display==='block';w.style.display=o?'none':'block';if(!o)setTimeout(()=>{const a=document.getElementById('dWdrAmt');if(a)a.focus();},50);}
+function addDeposit(){
+  const i=accounts.findIndex(a=>a.id===detailAccId);if(i<0)return;
+  const amt=parseFloat((document.getElementById('dDepAmt')||{}).value);
+  const date=(document.getElementById('dDepDate')||{}).value||todayStr();
+  const note=((document.getElementById('dDepNote')||{}).value||'').trim();
+  if(isNaN(amt)||amt<=0){uiAlert('Please enter a deposit amount.');return;}
+  if(!accounts[i].deposits)accounts[i].deposits=[];
+  const e={id:Date.now(),date,amount:amt};if(note)e.note=note;
+  accounts[i].deposits.push(e);accounts[i].deposits.sort((a,b)=>a.date.localeCompare(b.date));
+  saveAll();renderDetail();showToast('Deposit added ✓');
+}
+function addWithdrawal(){
+  const i=accounts.findIndex(a=>a.id===detailAccId);if(i<0)return;
+  const amt=parseFloat((document.getElementById('dWdrAmt')||{}).value);
+  const date=(document.getElementById('dWdrDate')||{}).value||todayStr();
+  const note=((document.getElementById('dWdrNote')||{}).value||'').trim();
+  if(isNaN(amt)||amt<=0){uiAlert('Please enter a withdrawal amount.');return;}
+  if(!accounts[i].withdrawals)accounts[i].withdrawals=[];
+  const e={id:Date.now(),date,amount:amt};if(note)e.note=note;
+  accounts[i].withdrawals.push(e);accounts[i].withdrawals.sort((a,b)=>a.date.localeCompare(b.date));
+  saveAll();renderDetail();showToast('Withdrawal added ✓');
+}
+async function removeDeposit(id){const i=accounts.findIndex(a=>a.id===detailAccId);if(i<0)return;if(!await uiConfirm('Remove this deposit?',{icon:'<i class="ti ti-trash"></i>',title:'Remove deposit',okText:'Remove',danger:true}))return;accounts[i].deposits=(accounts[i].deposits||[]).filter(x=>x.id!==id);saveAll();renderDetail();}
+async function removeWithdrawal(id){const i=accounts.findIndex(a=>a.id===detailAccId);if(i<0)return;if(!await uiConfirm('Remove this withdrawal?',{icon:'<i class="ti ti-trash"></i>',title:'Remove withdrawal',okText:'Remove',danger:true}))return;accounts[i].withdrawals=(accounts[i].withdrawals||[]).filter(x=>x.id!==id);saveAll();renderDetail();}
 function toggleDetailPayoutForm(){const f=document.getElementById('dPayoutForm');if(!f)return;f.style.display=f.style.display==='block'?'none':'block';}
 async function confirmDetailPayout(){
   const i=accounts.findIndex(a=>a.id===detailAccId);if(i<0)return;
@@ -1586,11 +1643,11 @@ function toggleAccView(){accView=accView==='cards'?'list':'cards';localStorage.s
 
 /* ── ACCOUNTS TAB ── */
 let accFormType='eval';
-function setAccType(type){accFormType=type;document.getElementById('typeEval').classList.toggle('active',type==='eval');document.getElementById('typeFunded').classList.toggle('active',type==='funded');document.querySelectorAll('.af-eval-only').forEach(el=>el.style.display=type==='eval'?'':'none');document.getElementById('af_fundedLabel').textContent=type==='eval'?'<i class="ti ti-circle-check"></i> Funded Stage (pre-configure)':'<i class="ti ti-circle-check"></i> Funded Stage Settings';}
+function setAccType(type){accFormType=type;document.getElementById('typeEval').classList.toggle('active',type==='eval');document.getElementById('typeFunded').classList.toggle('active',type==='funded');const _lv=document.getElementById('typeLive');if(_lv)_lv.classList.toggle('active',type==='live');document.querySelectorAll('.af-eval-only').forEach(el=>el.style.display=type==='eval'?'':'none');document.querySelectorAll('.af-funded-only').forEach(el=>el.style.display=type==='live'?'none':'');document.querySelectorAll('.af-sized').forEach(el=>el.style.display=type==='live'?'none':'');document.querySelectorAll('.af-live-only').forEach(el=>el.style.display=type==='live'?'':'none');document.getElementById('af_fundedLabel').textContent=type==='eval'?'<i class="ti ti-circle-check"></i> Funded Stage (pre-configure)':'<i class="ti ti-circle-check"></i> Funded Stage Settings';}
 function toggleAccForm(){const f=document.getElementById('accForm');const o=f.style.display==='block';f.style.display=o?'none':'block';if(!o){['af_name','af_number','af_target','af_evalLoss','af_evalConPct','af_loss','af_conPct','af_dll','af_buffer','af_split'].forEach(id=>document.getElementById(id).value='');document.getElementById('af_start').value=todayStr();document.getElementById('af_size').value='50000';document.getElementById('af_windays').value='5';document.getElementById('af_evalCon').value='0';document.getElementById('af_fundedCon').value='0';document.getElementById('af_liveGoal').value='0';setAccType('eval');}}
 function saveAccount(){
   const name=document.getElementById('af_name').value.trim();if(!name){uiAlert('Please enter an account name.');return;}
-  const size=parseFloat(document.getElementById('af_size').value)||50000;
+  const size=accFormType==='live'?0:(parseFloat(document.getElementById('af_size').value)||50000);
   accounts.push({id:Date.now(),name,
     number:document.getElementById('af_number').value.trim(),size,
     status:accFormType,
@@ -1604,12 +1661,13 @@ function saveAccount(){
     consistencyPct:parseFloat(document.getElementById('af_conPct').value)||30,
     startDate:document.getElementById('af_start').value,
     fundedDate:accFormType==='funded'?(document.getElementById('af_start').value||todayStr()):null,
+    liveDate:accFormType==='live'?(document.getElementById('af_start').value||todayStr()):null,
     dll:parseFloat(document.getElementById('af_dll').value)||0,
     payoutBuffer:parseFloat(document.getElementById('af_buffer').value)||0,
     profitSplit:Math.min(100,Math.max(1,parseFloat(document.getElementById('af_split').value)||100)),
     livePayoutGoal:parseInt(document.getElementById('af_liveGoal').value)||0,
     groups:[],resets:0,
-    lastPayoutDate:null,lastPayoutAmount:0,dailyEntries:[],payouts:[],payoutPending:null});
+    lastPayoutDate:null,lastPayoutAmount:0,dailyEntries:[],payouts:[],deposits:[],withdrawals:[],payoutPending:null});
   saveAll();renderAccounts();document.getElementById('accForm').style.display='none';showToast('Account created ✓');
 }
 async function deleteAccount(id,e){
@@ -2250,15 +2308,17 @@ function renderTimeline(){
   const allPayouts=[...(acc.archivedPayouts||[]).map(p=>({...p,stage:p.stage||'funded'})),...(acc.payouts||[]).map(p=>({...p,stage:acc.status==='live'?'live':'current',cur:true}))].sort((a,b)=>a.date.localeCompare(b.date));
   allPayouts.forEach((p,i)=>{const isLive=p.stage==='live';events.push({key:p.cur?'p'+p.id:'ap'+p.id,date:p.date,type:'payout',title:'Payout #'+(i+1)+' Received'+(p.stage==='funded'?' (funded)':isLive?' (live)':''),amount:p.amount,noEdit:!p.cur,removable:!p.cur,pid:p.id,livePay:isLive});});
   if(acc.payoutPending)events.push({key:'pending',date:acc.payoutPending.requestDate,type:'pending',title:'Payout Pending',sub:'Awaiting firm approval',amount:acc.payoutPending.amount});
+  (acc.deposits||[]).forEach(d=>events.push({key:'dep'+d.id,date:d.date,type:'deposit',title:'Deposit'+(d.note?' — '+d.note:''),sub:'Capital added',amount:d.amount,noEdit:true}));
+  (acc.withdrawals||[]).forEach(w=>events.push({key:'wdr'+w.id,date:w.date,type:'withdrawal',title:'Withdrawal'+(w.note?' — '+w.note:''),sub:'Cash out',amountNeg:w.amount,noEdit:true}));
   events.sort((a,b)=>b.date.localeCompare(a.date));
-  const icons={start:'<i class="ti ti-calendar"></i>',funded:'<i class="ti ti-school"></i>',payout:'<i class="ti ti-cash"></i>',pending:'<i class="ti ti-hourglass"></i>',live:'<i class="ti ti-rocket"></i>'};
-  const dotCls={start:'tl-start',funded:'tl-funded',payout:'tl-payout',pending:'tl-pending',live:'tl-live'};
+  const icons={start:'<i class="ti ti-calendar"></i>',funded:'<i class="ti ti-school"></i>',payout:'<i class="ti ti-cash"></i>',pending:'<i class="ti ti-hourglass"></i>',live:'<i class="ti ti-rocket"></i>',deposit:'<i class="ti ti-arrow-down-circle"></i>',withdrawal:'<i class="ti ti-arrow-up-circle"></i>'};
+  const dotCls={start:'tl-start',funded:'tl-funded',payout:'tl-payout',pending:'tl-pending',live:'tl-live',deposit:'tl-funded',withdrawal:'tl-pending'};
   const dateHtml=ev=>_tlEdit===ev.key
     ?'<div style="display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap"><input type="date" id="tlDateInput" value="'+ev.date+'" style="padding:4px 8px;font-size:12px"><button class="chip" onclick="tlSaveDate(\''+ev.key+'\')">✓ Save</button><button class="chip" onclick="_tlEdit=null;renderTimeline()">✕ Cancel</button></div>'
     :'<div class="tl-sub">'+fmtDate(ev.date)+(ev.noEdit?'':' <button class="iconbtn" style="font-size:11px;padding:1px 4px" title="Edit date" onclick="tlEditDate(\''+ev.key+'\')"><i class="ti ti-pencil"></i></button>')+'</div>';
   const topBar='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div style="font-size:11px;color:var(--muted)"><i class="ti ti-pencil"></i> Click the pencil next to any date to adjust it.</div><button class="addbtn" style="margin-bottom:0" onclick="showAddPayoutDialog()"><i class="ti ti-plus"></i> Add Past Payout</button></div>';
   const html=events.length
-    ?topBar+'<div class="tl-wrap">'+events.map(ev=>'<div class="tl-item'+(ev.livePay?' tl-live-payout':'')+'"><div class="tl-dot '+dotCls[ev.type]+'">'+icons[ev.type]+'</div><div class="tl-body"><div class="tl-title">'+ev.title+'</div>'+(ev.sub?'<div class="tl-sub">'+ev.sub+'</div>':'')+dateHtml(ev)+(ev.amount?'<div class="tl-amt">+ '+fmt(ev.amount)+'</div>':'')+(ev.removable?'<button class="chip" style="margin-top:6px" onclick="removePastPayout('+ev.pid+')"><i class="ti ti-trash"></i> Remove</button>':'')+'</div></div>').join('')+'</div>'
+    ?topBar+'<div class="tl-wrap">'+events.map(ev=>'<div class="tl-item'+(ev.livePay?' tl-live-payout':'')+'"><div class="tl-dot '+dotCls[ev.type]+'">'+icons[ev.type]+'</div><div class="tl-body"><div class="tl-title">'+ev.title+'</div>'+(ev.sub?'<div class="tl-sub">'+ev.sub+'</div>':'')+dateHtml(ev)+(ev.amount?'<div class="tl-amt">+ '+fmt(ev.amount)+'</div>':'')+(ev.amountNeg?'<div class="tl-amt" style="color:var(--red)">- '+fmt(ev.amountNeg)+'</div>':'')+(ev.removable?'<button class="chip" style="margin-top:6px" onclick="removePastPayout('+ev.pid+')"><i class="ti ti-trash"></i> Remove</button>':'')+'</div></div>').join('')+'</div>'
     :topBar+'<div class="empty"><i class="ti ti-timeline"></i>No events yet.</div>';
   document.getElementById('timelineContent').innerHTML=html;
 }
