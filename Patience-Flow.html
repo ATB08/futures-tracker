@@ -191,12 +191,16 @@ tbody tr:hover td{background:var(--s2)}
 .day-list{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto}
 .day-item{display:flex;align-items:center;justify-content:space-between;border-radius:6px;padding:6px 10px;font-size:12px}
 .day-item.pos{background:var(--gbg)}.day-item.neg{background:var(--rbg)}.day-item.pay{background:var(--bbg)}
+.day-item.dep{background:var(--lbg);border-left:3px solid var(--purple)}
+.day-item.wdr{background:var(--abg);border-left:3px solid var(--amber)}
 .day-item-left{display:flex;gap:8px;align-items:center}
 .day-item-date{color:var(--text2);font-weight:500}
 .day-item-tag{font-size:10px;font-weight:600;padding:1px 6px;border-radius:3px;color:#fff}
 .day-item.pos .day-item-tag{background:var(--green)}.day-item.neg .day-item-tag{background:var(--red)}.day-item.pay .day-item-tag{background:var(--blue)}
+.day-item.dep .day-item-tag{background:var(--purple)}.day-item.wdr .day-item-tag{background:var(--amber)}
 .day-item-pnl{font-weight:700;font-size:13px}
 .day-item.pos .day-item-pnl{color:var(--green)}.day-item.neg .day-item-pnl{color:var(--red)}.day-item.pay .day-item-pnl{color:var(--blue)}
+.day-item.dep .day-item-pnl{color:var(--ltx)}.day-item.wdr .day-item-pnl{color:var(--atx)}
 .day-add-form{background:var(--s2);border-radius:10px;padding:12px;display:none;border:.5px solid var(--border-s)}
 .daf-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;font-weight:500}
 .day-add-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
@@ -1107,7 +1111,7 @@ function buildChartData(acc){
   const depMap={};(acc.deposits||[]).forEach(d=>{depMap[d.date]=(depMap[d.date]||0)+d.amount;});
   const wdrMap={};(acc.withdrawals||[]).forEach(w=>{wdrMap[w.date]=(wdrMap[w.date]||0)+w.amount;});
   const eventDates=[...new Set([...Object.keys(entryMap),...Object.keys(payoutMap),...Object.keys(depMap),...Object.keys(wdrMap)])].sort();
-  const labels=['START'],balData=[size],payoutPts=[null];
+  const labels=['START'],balData=[size],payoutPts=[null],depositPts=[null],withdrawalPts=[null];
   let floor=lossLimit>0?size-lossLimit:null;const floorData=lossLimit>0?[floor]:null;
   const dll=Number(acc.dll)||0;const dllData=dll>0?[size-dll]:null;
   let bal=size,peak=size;
@@ -1116,13 +1120,13 @@ function buildChartData(acc){
     const prevClose=bal;
     const pnl=entryMap[date]||0,payout=payoutMap[date]||0;bal+=pnl;
     if(lossLimit>0){peak=Math.max(peak,bal);if(isFunded){const pot=Math.min(peak-lossLimit,size);floor=Math.max(floor,pot);}else{const pot=peak-lossLimit;floor=Math.max(floor,pot);}}
-    bal-=payout;bal-=(wdrMap[date]||0);labels.push(date);balData.push(bal);if(floorData!==null)floorData.push(floor);if(dllData!==null)dllData.push(prevClose-dll);
-    payoutPts.push(payout>0?payout:null);
+    const wdr=wdrMap[date]||0;bal-=payout;bal-=wdr;labels.push(date);balData.push(bal);if(floorData!==null)floorData.push(floor);if(dllData!==null)dllData.push(prevClose-dll);
+    payoutPts.push(payout>0?payout:null);depositPts.push(dep>0?dep:null);withdrawalPts.push(wdr>0?wdr:null);
   });
-  if(labels.length<2){labels.push(todayStr());balData.push(bal);if(floorData!==null)floorData.push(floor);if(dllData!==null)dllData.push(bal-dll);payoutPts.push(null);}
+  if(labels.length<2){labels.push(todayStr());balData.push(bal);if(floorData!==null)floorData.push(floor);if(dllData!==null)dllData.push(bal-dll);payoutPts.push(null);depositPts.push(null);withdrawalPts.push(null);}
   const profitTargetLevel=(!isFunded&&acc.target>0)?size+acc.target:null;
   const bufferLevel=(acc.status==='funded'&&acc.payoutBuffer>0)?acc.payoutBuffer:null;
-  return{labels,balData,floorData,profitTargetLevel,dllData,bufferLevel,payoutPts};
+  return{labels,balData,floorData,profitTargetLevel,dllData,bufferLevel,payoutPts,depositPts,withdrawalPts};
 }
 
 /* ── CONFETTI ── */
@@ -1268,7 +1272,7 @@ function renderDetail(){
   renderDetailDayList(acc);
   document.getElementById('detailAddDaySection').innerHTML=isPending
     ?'<div style="padding:10px 14px;background:var(--s2);border-radius:var(--r);border:.5px solid var(--border);font-size:12px;color:var(--muted);text-align:center;margin-bottom:.75rem"><i class="ti ti-lock"></i> Trading paused — payout pending approval</div>'
-    :'<button class="addbtn" style="width:100%;justify-content:center;margin-bottom:.5rem" onclick="toggleDetailDayForm()"><i class="ti ti-plus"></i> Add Trading Day (+/− allowed)</button><div class="day-add-form" id="detailDayForm"><div class="daf-title"><i class="ti ti-circle-plus"></i> Add Trading Day</div><div class="day-add-row"><div><label>Date</label><input type="date" id="dd_date" value="'+todayStr()+'"></div><div><label>Day P&L (USD)</label><input type="number" id="dd_pnl" placeholder="+250 or −150" step="0.01"><div class="pnl-hint">+ for profit · − for loss</div></div></div><div style="margin-top:8px"><label>Pair / Symbol <span style="color:var(--muted);font-weight:400">(optional — type your own)</span></label><input type="text" id="dd_sym" list="symListDD" placeholder="e.g. NQ" autocomplete="off">'+symbolDatalist('symListDD')+'</div><button class="day-add-submit" onclick="addDetailDay()"><i class="ti ti-check"></i> Save Day</button></div>';
+    :'<button class="addbtn" style="width:100%;justify-content:center;margin-bottom:.5rem" onclick="toggleDetailDayForm()"><i class="ti ti-plus"></i> Add Trading Day (+/− allowed)</button><div class="day-add-form" id="detailDayForm"><div class="daf-title"><i class="ti ti-circle-plus"></i> Add Trading Day</div><div class="day-add-row"><div><label>Date</label><input type="date" id="dd_date" value="'+todayStr()+'"></div><div><label>Day P&L (USD)</label><input type="number" id="dd_pnl" placeholder="+250 or −150" step="0.01"><div class="pnl-hint">+ for profit · − for loss</div></div></div><div class="day-add-row" style="margin-top:8px"><div><label>Pair / Symbol <span style="color:var(--muted);font-weight:400">(optional)</span></label><input type="text" id="dd_sym" list="symListDD" placeholder="e.g. NQ" autocomplete="off">'+symbolDatalist('symListDD')+'</div><div><label>Contracts <span style="color:var(--muted);font-weight:400">(optional)</span></label><input type="number" id="dd_qty" min="1" step="1" placeholder="e.g. 2"></div></div><button class="day-add-submit" onclick="addDetailDay()"><i class="ti ti-check"></i> Save Day</button></div>';
 }
 
 function renderDetailDayList(acc){
@@ -1276,22 +1280,28 @@ function renderDetailDayList(acc){
   const py=(acc.payouts||[]).map(p=>({...p,_t:'payout'}));
   const dep=(acc.deposits||[]).map(x=>({...x,_t:'dep'}));
   const wdr=(acc.withdrawals||[]).map(x=>({...x,_t:'wdr'}));
-  const all=[...de,...py,...dep,...wdr].sort((a,b)=>b.date.localeCompare(a.date));
+  const hasCap=dep.length>0||wdr.length>0;
+  let all=[...de,...py,...dep,...wdr].sort((a,b)=>b.date.localeCompare(a.date));
+  if(hasCap&&_hideCap)all=all.filter(x=>x._t!=='dep'&&x._t!=='wdr');
   const noteTag=n=>n?'<span class="day-item-tag" style="background:var(--s2);color:var(--muted)">'+n+'</span>':'';
-  document.getElementById('detailDayList').innerHTML=all.length?'<div class="day-list">'+all.map(item=>
+  const symTag=item=>(item.symbol||item.qty)?'<span class="day-item-tag" style="background:var(--bbg);color:var(--btx)">'+(item.symbol||'')+(item.qty?(item.symbol?' ×':'×')+item.qty:'')+'</span>':'';
+  const toggle=hasCap?'<div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="chip" onclick="toggleCapFlows()">'+(_hideCap?'<i class="ti ti-eye"></i> Show deposits & withdrawals':'<i class="ti ti-eye-off"></i> Hide deposits & withdrawals')+'</button></div>':'';
+  document.getElementById('detailDayList').innerHTML=toggle+(all.length?'<div class="day-list">'+all.map(item=>
     item._t==='payout'
     ?'<div class="day-item pay"><div class="day-item-left"><span class="day-item-date">'+fmtDate(item.date)+'</span><span class="day-item-tag">PAYOUT</span></div><span class="day-item-pnl">- '+fmt(item.amount)+'</span></div>'
     :item._t==='dep'
-    ?'<div class="day-item pos"><div class="day-item-left"><span class="day-item-date">'+fmtDate(item.date)+'</span><span class="day-item-tag" style="background:var(--gbg);color:var(--gtx)">DEPOSIT</span>'+noteTag(item.note)+'</div><div style="display:flex;align-items:center;gap:6px"><span class="day-item-pnl" style="color:var(--green)">+ '+fmt(item.amount)+'</span><button class="iconbtn" onclick="removeDeposit('+item.id+')" style="font-size:12px"><i class="ti ti-x"></i></button></div></div>'
+    ?'<div class="day-item dep"><div class="day-item-left"><span class="day-item-date">'+fmtDate(item.date)+'</span><span class="day-item-tag">DEPOSIT</span>'+noteTag(item.note)+'</div><div style="display:flex;align-items:center;gap:6px"><span class="day-item-pnl">+ '+fmt(item.amount)+'</span><button class="iconbtn" onclick="removeDeposit('+item.id+')" style="font-size:12px"><i class="ti ti-x"></i></button></div></div>'
     :item._t==='wdr'
-    ?'<div class="day-item neg"><div class="day-item-left"><span class="day-item-date">'+fmtDate(item.date)+'</span><span class="day-item-tag" style="background:var(--rbg);color:var(--rtx)">WITHDRAWAL</span>'+noteTag(item.note)+'</div><div style="display:flex;align-items:center;gap:6px"><span class="day-item-pnl" style="color:var(--red)">- '+fmt(item.amount)+'</span><button class="iconbtn" onclick="removeWithdrawal('+item.id+')" style="font-size:12px"><i class="ti ti-x"></i></button></div></div>'
-    :'<div class="day-item '+(item.pnl>=0?'pos':'neg')+'" style="cursor:pointer" onclick="showCalDayDialog(\''+item.date+'\')" title="Click to edit"><div class="day-item-left"><span class="day-item-date">'+fmtDate(item.date)+'</span><span class="day-item-tag">'+(item.pnl>0?'PROFIT':'LOSS')+'</span>'+(item.symbol?'<span class="day-item-tag" style="background:var(--bbg);color:var(--btx)">'+item.symbol+'</span>':'')+'</div><div style="display:flex;align-items:center;gap:6px"><span class="day-item-pnl">'+(item.pnl>=0?'+ ':'- ')+fmt(Math.abs(item.pnl))+'</span><button class="iconbtn" onclick="event.stopPropagation();removeDetailDay('+item.id+')" style="font-size:12px"><i class="ti ti-x"></i></button></div></div>'
-  ).join('')+'</div>':'<div style="text-align:center;padding:16px;font-size:12px;color:var(--muted);background:var(--s2);border-radius:var(--r)">No trading days yet</div>';
+    ?'<div class="day-item wdr"><div class="day-item-left"><span class="day-item-date">'+fmtDate(item.date)+'</span><span class="day-item-tag">WITHDRAWAL</span>'+noteTag(item.note)+'</div><div style="display:flex;align-items:center;gap:6px"><span class="day-item-pnl">- '+fmt(item.amount)+'</span><button class="iconbtn" onclick="removeWithdrawal('+item.id+')" style="font-size:12px"><i class="ti ti-x"></i></button></div></div>'
+    :'<div class="day-item '+(item.pnl>=0?'pos':'neg')+'" style="cursor:pointer" onclick="showCalDayDialog(\''+item.date+'\')" title="Click to edit"><div class="day-item-left"><span class="day-item-date">'+fmtDate(item.date)+'</span><span class="day-item-tag">'+(item.pnl>0?'PROFIT':'LOSS')+'</span>'+symTag(item)+'</div><div style="display:flex;align-items:center;gap:6px"><span class="day-item-pnl">'+(item.pnl>=0?'+ ':'- ')+fmt(Math.abs(item.pnl))+'</span><button class="iconbtn" onclick="event.stopPropagation();removeDetailDay('+item.id+')" style="font-size:12px"><i class="ti ti-x"></i></button></div></div>'
+  ).join('')+'</div>':'<div style="text-align:center;padding:16px;font-size:12px;color:var(--muted);background:var(--s2);border-radius:var(--r)">'+(hasCap&&_hideCap?'Deposits &amp; withdrawals hidden':'No trading days yet')+'</div>');
 }
+let _hideCap=localStorage.getItem('pf_hideCap')==='1';
+function toggleCapFlows(){_hideCap=!_hideCap;localStorage.setItem('pf_hideCap',_hideCap?'1':'0');const acc=accounts.find(a=>a.id===detailAccId);if(acc)renderDetailDayList(acc);}
 
 function renderDetailChart(acc){
   if(detailChart){detailChart.destroy();detailChart=null;}
-  const{labels,balData,floorData,profitTargetLevel,dllData,bufferLevel,payoutPts}=buildChartData(acc);
+  const{labels,balData,floorData,profitTargetLevel,dllData,bufferLevel,payoutPts,depositPts,withdrawalPts}=buildChartData(acc);
   const isDark=getIsDark(),gc=isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';
   const hasHistory=labels.length>2||(labels.length===2&&labels[1]!==todayStr());
   document.getElementById('chartSubLabel').textContent=hasHistory?'Balance over time':'Starting balance — add trading days to see history';
@@ -1304,19 +1314,22 @@ function renderDetailChart(acc){
   if(dllData)ds.push({label:'Daily Loss Limit',data:dllData,borderColor:'#f97316',backgroundColor:'transparent',borderWidth:1.5,borderDash:[4,4],stepped:true,fill:false,pointRadius:0,pointHoverRadius:0});
   if(bufferLevel!==null)ds.push({label:'Payout Buffer',data:labels.map(()=>bufferLevel),borderColor:'#1baf7a',backgroundColor:'transparent',borderWidth:1.5,borderDash:[6,4],tension:0,fill:false,pointRadius:0,pointHoverRadius:0});
   if(payoutPts&&payoutPts.some(v=>v!==null))ds.push({label:'Payout',data:payoutPts.map((v,i)=>v!==null?balData[i]:null),showLine:false,pointStyle:'rectRot',pointRadius:12,pointHoverRadius:14,backgroundColor:'#1e40af',borderColor:'#7dd3fc',borderWidth:2.5,_payAmts:payoutPts});
+  if(depositPts&&depositPts.some(v=>v!==null))ds.push({label:'Deposit',data:depositPts.map((v,i)=>v!==null?balData[i]:null),showLine:false,pointStyle:'triangle',pointRadius:11,pointHoverRadius:13,backgroundColor:'#8b5cf6',borderColor:'#c4b5fd',borderWidth:2,_amts:depositPts});
+  if(withdrawalPts&&withdrawalPts.some(v=>v!==null))ds.push({label:'Withdrawal',data:withdrawalPts.map((v,i)=>v!==null?balData[i]:null),showLine:false,pointStyle:'triangle',rotation:180,pointRadius:11,pointHoverRadius:13,backgroundColor:'#f59e0b',borderColor:'#fde68a',borderWidth:2,_amts:withdrawalPts});
   if(profitTargetLevel!==null)ds.push({label:'Profit Target',data:labels.map(()=>profitTargetLevel),borderColor:'#f59e0b',backgroundColor:'transparent',borderWidth:1.5,borderDash:[6,4],tension:0,fill:false,pointRadius:0,pointHoverRadius:0});
   const to={backgroundColor:isDark?'#1e1e1c':'#fff',borderColor:isDark?'rgba(255,255,255,0.12)':'rgba(0,0,0,0.1)',borderWidth:1,titleColor:isDark?'#f5f5f0':'#0b0b0b',bodyColor:isDark?'#c3c2b7':'#52514e',padding:10};
-  detailChart=new Chart(ctx,{type:'line',data:{labels:dl,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'top',labels:{color:isDark?'#c3c2b7':'#52514e',usePointStyle:true,padding:16,font:{size:12}}},tooltip:{...to,callbacks:{label:c=>c.dataset.label==='Payout'?' Payout received: '+fmt(c.dataset._payAmts[c.dataIndex]||0):' '+c.dataset.label+': '+fmt(c.parsed.y)}}},scales:{x:{grid:{color:gc},ticks:{color:'#898781',maxTicksLimit:10,font:{size:11}}},y:{grid:{color:gc},ticks:{color:'#898781',font:{size:11},callback:v=>'$'+Math.round(v).toLocaleString('en-US')}}}}});
+  detailChart=new Chart(ctx,{type:'line',data:{labels:dl,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'top',labels:{color:isDark?'#c3c2b7':'#52514e',usePointStyle:true,padding:16,font:{size:12}}},tooltip:{...to,callbacks:{label:c=>c.dataset.label==='Payout'?' Payout received: '+fmt(c.dataset._payAmts[c.dataIndex]||0):c.dataset._amts?' '+c.dataset.label+': '+fmt(c.dataset._amts[c.dataIndex]||0):' '+c.dataset.label+': '+fmt(c.parsed.y)}}},scales:{x:{grid:{color:gc},ticks:{color:'#898781',maxTicksLimit:10,font:{size:11}}},y:{grid:{color:gc},ticks:{color:'#898781',font:{size:11},callback:v=>'$'+Math.round(v).toLocaleString('en-US')}}}}});
 }
 
 function toggleDetailDayForm(){const el=document.getElementById('detailDayForm');if(!el)return;const o=el.style.display==='block';el.style.display=o?'none':'block';if(!o)setTimeout(()=>{const p=document.getElementById('dd_pnl');if(p)p.focus();},50);}
 function addDetailDay(){
   const date=document.getElementById('dd_date').value,pnl=parseFloat(document.getElementById('dd_pnl').value);
   const sym=((document.getElementById('dd_sym')||{}).value||'').trim().toUpperCase();
+  const qty=parseInt((document.getElementById('dd_qty')||{}).value);
   if(!date){uiAlert('Please enter a date.');return;}if(isNaN(pnl)||pnl===0){uiAlert('Please enter a P&L value.');return;}
   const i=accounts.findIndex(a=>a.id===detailAccId);if(i<0)return;
   if(!accounts[i].dailyEntries)accounts[i].dailyEntries=[];
-  const entry={id:Date.now(),date,pnl};if(sym)entry.symbol=sym;
+  const entry={id:Date.now(),date,pnl};if(sym)entry.symbol=sym;if(qty>0)entry.qty=qty;
   accounts[i].dailyEntries.push(entry);accounts[i].dailyEntries.sort((a,b)=>a.date.localeCompare(b.date));
   saveAll();renderDetail();showToast('Trading day saved ✓');
 }
@@ -2250,6 +2263,7 @@ function showCalDayDialog(dateStr){
   const archSum=(acc.archivedEntries||[]).filter(e=>e.date===dateStr).reduce((s,e)=>s+e.pnl,0);
   const existing=inCur?curSum:inArch?archSum:null;
   const existSym=((inCur?acc.dailyEntries:acc.archivedEntries)||[]).filter(e=>e.date===dateStr).map(e=>e.symbol).find(Boolean)||'';
+  const existQty=((inCur?acc.dailyEntries:acc.archivedEntries)||[]).filter(e=>e.date===dateStr).map(e=>e.qty).find(Boolean)||'';
   const isFundedStage=acc.status==='live'&&acc.liveDate&&dateStr<acc.liveDate;
   const stageNote=(existing===null&&isFundedStage)?'<div style="font-size:11px;color:var(--ltx);margin-bottom:10px"><i class="ti ti-info-circle"></i> Before go-live — saved as funded-stage history (does not change the live balance).</div>':'';
   const inp='width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:.5px solid var(--border-s);background:var(--bg);color:var(--text)';
@@ -2258,7 +2272,8 @@ function showCalDayDialog(dateStr){
   ov.innerHTML='<div class="modal-card"><div class="modal-icon"><i class="ti ti-calendar-event"></i></div><div class="modal-title">'+(existing!==null?'Edit':'Add')+' P&L — '+fmtDate(dateStr)+'</div>'
     +stageNote
     +'<div style="margin-bottom:12px"><label style="font-size:11px;color:var(--muted)">Day P&L (USD)</label><input type="number" id="calDayPnl" step="0.01" value="'+(existing!==null?existing:'')+'" placeholder="+250 or −150" style="'+inp+'"><div style="font-size:11px;color:var(--muted);margin-top:4px">+ for profit · − for loss</div></div>'
-    +'<div style="margin-bottom:16px"><label style="font-size:11px;color:var(--muted)">Pair / Symbol <span style="opacity:.7">(optional)</span></label><input type="text" id="calDaySym" list="symListCal" value="'+existSym+'" placeholder="e.g. NQ" autocomplete="off" style="'+inp+'">'+symbolDatalist('symListCal')+'</div>'
+    +'<div style="margin-bottom:12px"><label style="font-size:11px;color:var(--muted)">Pair / Symbol <span style="opacity:.7">(optional)</span></label><input type="text" id="calDaySym" list="symListCal" value="'+existSym+'" placeholder="e.g. NQ" autocomplete="off" style="'+inp+'">'+symbolDatalist('symListCal')+'</div>'
+    +'<div style="margin-bottom:16px"><label style="font-size:11px;color:var(--muted)">Contracts <span style="opacity:.7">(optional)</span></label><input type="number" id="calDayQty" min="1" step="1" value="'+existQty+'" placeholder="e.g. 2" style="'+inp+'"></div>'
     +'<div class="modal-actions">'+(existing!==null?'<button class="modal-btn danger" onclick="removeCalDay(\''+dateStr+'\')"><i class="ti ti-trash"></i> Remove</button>':'')+'<button class="modal-btn" onclick="_uiModalDone(false)">Cancel</button><button class="modal-btn primary" onclick="saveCalDay(\''+dateStr+'\')">Save</button></div></div>';
   ov.classList.add('open');
   ov.onclick=e=>{if(e.target===ov)_uiModalDone(false);};
@@ -2273,15 +2288,16 @@ function saveCalDay(dateStr){
   const inCur=acc.dailyEntries.some(e=>e.date===dateStr);
   const inArch=acc.archivedEntries.some(e=>e.date===dateStr);
   const sym=((document.getElementById('calDaySym')||{}).value||'').trim().toUpperCase();
+  const qty=parseInt((document.getElementById('calDayQty')||{}).value);
   const toArchived=inArch||(!inCur&&acc.status==='live'&&acc.liveDate&&dateStr<acc.liveDate);
   // replace any existing entries for this date in the target array with one net value
   if(toArchived){
     acc.archivedEntries=acc.archivedEntries.filter(e=>e.date!==dateStr);
-    const e={id:Date.now(),date:dateStr,pnl,stage:'funded'};if(sym)e.symbol=sym;
+    const e={id:Date.now(),date:dateStr,pnl,stage:'funded'};if(sym)e.symbol=sym;if(qty>0)e.qty=qty;
     acc.archivedEntries.push(e);acc.archivedEntries.sort((a,b)=>a.date.localeCompare(b.date));
   }else{
     acc.dailyEntries=acc.dailyEntries.filter(e=>e.date!==dateStr);
-    const e={id:Date.now(),date:dateStr,pnl};if(sym)e.symbol=sym;
+    const e={id:Date.now(),date:dateStr,pnl};if(sym)e.symbol=sym;if(qty>0)e.qty=qty;
     acc.dailyEntries.push(e);acc.dailyEntries.sort((a,b)=>a.date.localeCompare(b.date));
   }
   _uiModalDone(true);saveAll();renderDetail();setDetailTab('calendar');showToast('Day saved ✓');
